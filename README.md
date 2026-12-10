@@ -1,47 +1,53 @@
-🎓 مُختبِر | Mokhtabir — AI Study Quiz Generator
+<div align="center">
 
-Mokhtabir (مُختبِر) is a modern, student-focused web application that transforms lecture slides (PDF, PPTX, TXT) and study notes into interactive practice quizzes (MCQ and True/False) with instant grading and clear explanations powered by Google Gemini AI.
+# 🎓 مُختبِر | Mokhtabir
+### AI-Powered Study Quiz Generator for Lecture Slides
 
-✨ Key Features | أبرز المميزات
+Turn lecture slides (**PDF**, **PPTX**, **TXT**) and study notes into interactive **Multiple Choice (MCQ)** and **True / False (T/F)** quizzes with instant grading and clear explanations.
 
-Multi-Format Slide Parsing: Extracts text directly in the browser from PDF, PowerPoint (PPTX), and TXT files, or via direct text pasting.
+[Features](#-key-features) • [Project Structure](#-project-structure) • [Tech Stack](#-tech-stack) • [Deployment](#-deployment-guide) • [Developer](#-developer)
 
-Bilingual Smart Detection: Automatically detects whether the lecture content is in Arabic or English and generates questions, options, and explanations in the same language.
+</div>
 
-Customizable Quizzes:
+---
 
-Question Types: Mixed (MCQ & T/F), Multiple Choice only (MCQ), or True/False only (T/F).
+## ✨ Key Features | أبرز المميزات
 
-Question Counts: 5, 10, 15, 30, or 45 questions.
+| Feature | Description | الوصف |
+| :--- | :--- | :--- |
+| **📄 Multi-Format Parsing** | Extracts text directly in the browser from `PDF`, `PPTX`, and `TXT` files or pasted notes. | استخراج النص مباشرة من ملفات `PDF` و `PPTX` و `TXT` أو لصق النص يدوياً. |
+| **🌐 Bilingual Support** | Automatically detects Arabic or English content and generates questions & explanations in the same language. | يتعرف تلقائياً على لغة المحاضرة (عربي أو إنجليزي) ويولد الأسئلة والشرح بنفس اللغة. |
+| **⚙️ Custom Quiz Builder** | Choose question type (`Mixed`, `MCQ`, `T/F`), count (`5`, `10`, `15`, `30`, `45`), and difficulty (`Easy`, `Medium`, `Hard`). | تخصيص نوع الأسئلة، وعددها (`5` إلى `45` سؤالاً)، ومستوى الصعوبة. |
+| **⚡ Instant Grading & Review** | Displays score, percentage, right/wrong breakdown, and detailed explanations after submission. | تصحيح فوري، عرض النسبة المئوية، وتوضيح سبب الإجابة الصحيحة لكل سؤال. |
+| **🔒 Secure API Proxy** | Keeps your Gemini API key hidden on the server via Vercel Environment Variables. | حماية مفتاح `API` عبر مسار سيرفر خلفي ومتغيرات البيئة على `Vercel`. |
 
-Difficulty Levels: Easy 🌱, Medium 🎯, or Hard 🔥.
+---
 
-Instant Grading & Explanations: Provides immediate score calculation, percentage breakdown, and detailed explanations for every answer to help students learn from their mistakes.
+## 📁 Project Structure | هيكل المشروع
 
-Zero-Backend Architecture: Built as a fast, responsive single-page application using HTML5, Tailwind CSS, PDF.js, JSZip, and Gemini API.
+```text
+mokhtabir/
+├── api/
+│   └── generate.js      # Serverless proxy endpoint communicating with Gemini API
+├── index.html           # Complete student interface, file parsers & quiz engine
+└── README.md            # Project documentation
+```
 
-🚀 Tech Stack | التقنيات المستخدمة
+---
 
-Frontend: HTML5, Tailwind CSS, Vanilla JavaScript (ES6+)
+## 🛠️ Tech Stack | التقنيات المستخدمة
 
-File Parsing: PDF.js (for PDFs) & JSZip (for PPTX XML slides)
+- **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript (ES6+)
+- **Document & Slide Parsers:** `PDF.js` (PDF text extraction) & `JSZip` (PPTX XML extraction)
+- **Serverless Function & Hosting:** Vercel Serverless Functions
+- **AI Model:** Google Gemini API (`gemini-3-flash-preview`)
+- **Typography & Icons:** `Cairo` & `Inter` Google Fonts, Phosphor Icons
 
-AI Engine: Google Gemini API (gemini-3-flash-preview)
+---
 
-Icons & Typography: Phosphor Icons, Cairo & Inter Fonts
+## 👨‍💻 Developer | المطور
 
-🛠️ Setup & Deployment | التشغيل والنشر
+**Abdalla Abdelhameid**
 
-Clone or download this repository.
-
-Ensure the main HTML file is named index.html.
-
-Open index.html directly in any modern browser, or deploy the repository directly to Vercel / GitHub Pages.
-
-👨‍💻 Developer | المطور
-
-Developed by Abdalla Abdelhameid
-
-🔗 LinkedIn
-
-💻 GitHub
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/abdalla-abdelhameid)
+[![GitHub](https://img.shields.io/badge/GitHub-Profile-181717?style=flat-square&logo=github)](https://github.com/abdalla0abdelhamid)
