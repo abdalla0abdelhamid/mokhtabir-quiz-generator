@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُختبِر | Mokhtabir - رفيقك الدراسي الذكي</title>
+    <!-- تحميل خط Cairo و Inter لدعم العربية والإنجليزية بأناقة -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل مكتبة PDF.js لقراءة ملفات PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- تحميل مكتبة JSZip لقراءة ملفات PPTX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- تحميل أيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        secondary: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* دعم اتجاه النص التلقائي للأسئلة الإنجليزية داخل الواجهة العربية */
+        .auto-dir {
+            unicode-bidi: plaintext;
+            text-align: start;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .drag-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.01);
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/40 to-purple-50/40">
+
+    <!-- صندوق التنبيهات المخصص (بديل alert) -->
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="sticky top-0 z-40 glass-card shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="resetToHome()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-600 to-secondary-500 flex items-center justify-center text-white shadow-md shadow-primary-500/20">
+                    <i class="ph-fill ph-exam text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-slate-800 leading-tight">مُختبِر <span class="text-primary-600 font-extrabold text-sm sm:text-base tracking-wide">| Mokhtabir</span></h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">رفيقك الدراسي الذكي لتحويل السلايدز إلى اختبارات</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="nav-reset-btn" onclick="resetToHome()" class="hidden text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-plus-circle"></i>
+                    <span>سلايدز جديدة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- المرحلة 1: رفع الملفات وإعدادات الاختبار -->
+        <section id="setup-section" class="space-y-6 transition-all duration-300">
+            
+            <!-- ترويسة ترحيبية -->
+            <div class="text-center max-w-2xl mx-auto space-y-2 mb-6">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary-100 text-primary-700">
+                    <i class="ph-fill ph-magic-wand"></i> مدعوم بالذكاء الاصطناعي للطلاب
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">استعد لامتحانك بذكاء وسرعة!</h2>
+                <p class="text-sm sm:text-base text-slate-600">ارفع ملف المحاضرة (PDF أو PowerPoint) أو الصق الملخص، وسنقوم بتوليد أسئلة اختيار من متعدد وصح أو خطأ مع تصحيح فوري وشرح مبسط.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- العمود الأيمن: إدخال السلايدز / النص -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <!-- أزرار التبديل بين رفع ملف أو لصق نص -->
+                        <div class="flex p-1 bg-slate-100 rounded-xl mb-5">
+                            <button id="tab-file" onclick="switchInputTab('file')" class="flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-primary-600 shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-file-arrow-up text-lg"></i>
+                                <span>رفع ملف السلايدز</span>
+                            </button>
+                            <button id="tab-text" onclick="switchInputTab('text')" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-text-align-right text-lg"></i>
+                                <span>لصق نص المحاضرة</span>
+                            </button>
+                        </div>
+
+                        <!-- محتوى تبويب رفع الملف -->
+                        <div id="input-file-view" class="space-y-4">
+                            <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-2xl p-6 sm:p-8 text-center cursor-pointer hover:border-primary-400 hover:bg-primary-50/30 transition-all duration-200 flex flex-col items-center justify-center min-h-[220px]">
+                                <input type="file" id="file-input" class="hidden" accept=".pdf,.pptx,.txt">
+                                <div class="w-14 h-14 rounded-2xl bg-primary-100 text-primary-600 flex items-center justify-center mb-3 animate-float">
+                                    <i class="ph-duotone ph-cloud-arrow-up text-3xl"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800 text-base sm:text-lg mb-1">اسحب ملف السلايدز وأفلته هنا</h3>
+                                <p class="text-xs sm:text-sm text-slate-500 mb-4">أو اضغط لاختيار الملف من جهازك (السلايدز والملفات النصية)</p>
+                                <div class="flex flex-wrap justify-center gap-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold border border-red-100">PDF</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-600 text-xs font-bold border border-orange-100">PPTX</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">TXT</span>
+                                </div>
+                            </div>
+
+                            <!-- بطاقة الملف المرفوع -->
+                            <div id="file-info-card" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 overflow-hidden">
+                                    <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-file-check text-2xl"></i>
+                                    </div>
+                                    <div class="truncate">
+                                        <p id="file-name-display" class="font-bold text-sm text-slate-800 truncate">lecture_01.pdf</p>
+                                        <p id="file-stats-display" class="text-xs text-emerald-700">تم استخراج 1,240 كلمة بنجاح</p>
+                                    </div>
+                                </div>
+                                <button onclick="clearUploadedFile()" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition shrink-0" title="إزالة الملف">
+                                    <i class="ph-bold ph-trash text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- محتوى تبويب لصق النص -->
+                        <div id="input-text-view" class="hidden space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label for="slides-textarea" class="text-sm font-bold text-slate-700">محتوى السلايدز أو الملخص (عربي أو إنجليزي):</label>
+                                <span id="char-count" class="text-xs text-slate-400">0 حرف</span>
+                            </div>
+                            <textarea id="slides-textarea" rows="8" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm text-slate-800 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition auto-dir" placeholder="انسخ محتوى الشرائح أو الملاحظات الدراسية هنا..."></textarea>
+                            <div class="flex justify-end items-center">
+                                <button onclick="clearText()" class="text-xs font-semibold text-slate-400 hover:text-red-500 transition flex items-center gap-1">
+                                    <i class="ph-bold ph-eraser"></i> مسح النص
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- العمود الأيسر: إعدادات الاختبار -->
+                <div class="lg:col-span-5">
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm h-full flex flex-col justify-between space-y-6">
+                        <div class="space-y-5">
+                            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                                <i class="ph-duotone ph-sliders text-xl text-primary-600"></i>
+                                <h3 class="font-bold text-lg text-slate-800">إعدادات الاختبار</h3>
+                            </div>
+
+                            <!-- نوع الأسئلة -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-bold text-slate-700">نوع الأسئلة المطلوبة</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" onclick="selectOption('type', 'mixed', this)" class="setting-btn-type active-setting py-2.5 px-2 rounded-xl border-2 border-primary-600 bg-primary-50 text-primary-700 font-bold text-xs sm:text-sm text-center transition">
+                                        مزيج (MCQ & T/F)
+                                    </button>
+                                    <button type="button" onclick="selectOption('type', 'mcq', this)" class="setting-btn-type py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        اختيار من متعدد
+                                    </button>
+                                    <button type="button" onclick="selectOption('type', 'tf', this)" class="setting-btn-type py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        صح أو خطأ
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- عدد الأسئلة -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-bold text-slate-700">عدد الأسئلة</label>
+                                <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                                    <button type="button" onclick="selectOption('count', 5, this)" class="setting-btn-count active-setting py-2.5 px-1 rounded-xl border-2 border-primary-600 bg-primary-50 text-primary-700 font-bold text-xs sm:text-sm text-center transition">
+                                        5 أسئلة
+                                    </button>
+                                    <button type="button" onclick="selectOption('count', 10, this)" class="setting-btn-count py-2.5 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        10 أسئلة
+                                    </button>
+                                    <button type="button" onclick="selectOption('count', 15, this)" class="setting-btn-count py-2.5 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        15 سؤال
+                                    </button>
+                                    <button type="button" onclick="selectOption('count', 30, this)" class="setting-btn-count py-2.5 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        30 سؤال
+                                    </button>
+                                    <button type="button" onclick="selectOption('count', 45, this)" class="setting-btn-count py-2.5 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        45 سؤال
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- مستوى الصعوبة -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-bold text-slate-700">مستوى الصعوبة</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" onclick="selectOption('difficulty', 'سهل (مباشر)', this)" class="setting-btn-difficulty py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        سهل 🌱
+                                    </button>
+                                    <button type="button" onclick="selectOption('difficulty', 'متوسط (فهم واستيعاب)', this)" class="setting-btn-difficulty active-setting py-2.5 rounded-xl border-2 border-primary-600 bg-primary-50 text-primary-700 font-bold text-xs sm:text-sm text-center transition">
+                                        متوسط 🎯
+                                    </button>
+                                    <button type="button" onclick="selectOption('difficulty', 'صعب (تحليل واستنتاج)', this)" class="setting-btn-difficulty py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs sm:text-sm text-center transition">
+                                        صعب 🔥
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- زر التوليد -->
+                        <button id="generate-btn" onclick="generateQuiz()" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-l from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white font-bold text-base shadow-lg shadow-primary-600/25 hover:shadow-primary-600/40 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="ph-bold ph-sparkle text-xl"></i>
+                            <span>توليد الاختبار الآن</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- المرحلة 2: شاشة التحميل أثناء التوليد -->
+        <section id="loading-section" class="hidden py-16 text-center max-w-md mx-auto space-y-6">
+            <div class="relative w-24 h-24 mx-auto">
+                <div class="absolute inset-0 rounded-full border-4 border-primary-100"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-primary-600 border-t-transparent animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-primary-600">
+                    <i class="ph-duotone ph-brain text-4xl animate-pulse"></i>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-xl font-bold text-slate-800" id="loading-title">جاري تحليل السلايدز وصياغة الأسئلة...</h3>
+                <p class="text-sm text-slate-500" id="loading-subtitle">يقوم الذكاء الاصطناعي بقراءة المفاهيم الأساسية وإعداد اختبار مخصص لك</p>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="loading-bar" class="bg-gradient-to-l from-primary-600 to-secondary-500 h-2 rounded-full transition-all duration-500" style="width: 30%"></div>
+            </div>
+        </section>
+
+        <!-- المرحلة 3: واجهة الاختبار التفاعلي والنتائج -->
+        <section id="quiz-section" class="hidden space-y-6">
+            
+            <!-- بطاقة النتيجة النهائية (تظهر عند تسليم الاختبار) -->
+            <div id="results-banner" class="hidden glass-card rounded-3xl p-6 sm:p-8 shadow-md border-2 border-primary-100 bg-gradient-to-br from-white via-indigo-50/50 to-purple-50/50">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex flex-col sm:flex-row items-center text-center sm:text-right gap-5">
+                        <!-- دائرة النسبة المئوية -->
+                        <div class="relative w-28 h-28 flex items-center justify-center rounded-full bg-white shadow-inner border-4 border-primary-500 shrink-0">
+                            <div class="text-center">
+                                <span id="score-percentage" class="block text-2xl font-extrabold text-primary-700">80%</span>
+                                <span id="score-fraction" class="text-xs font-bold text-slate-500">4 / 5</span>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <span id="result-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">أداء ممتاز!</span>
+                            <h3 id="result-title" class="text-2xl font-extrabold text-slate-800">أحسنت يا بطل! مستوى رائع</h3>
+                            <p id="result-message" class="text-sm text-slate-600 max-w-lg">لقد أجبت بشكل صحيح على معظم الأسئلة. راجع الشرح بالأسفل لتثبيت المعلومات التي أخطأت بها.</p>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
+                                <span id="correct-count-pill" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <i class="ph-fill ph-check-circle"></i> 0 صحيحة
+                                </span>
+                                <span id="wrong-count-pill" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+                                    <i class="ph-fill ph-x-circle"></i> 0 خاطئة
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap sm:flex-nowrap justify-center gap-3 w-full md:w-auto">
+                        <button onclick="retakeSameQuiz()" class="flex-1 sm:flex-initial px-4 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-arrows-clockwise text-lg"></i>
+                            <span>إعادة نفس الاختبار</span>
+                        </button>
+                        <button onclick="generateQuiz()" class="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-md shadow-primary-600/20 transition flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-sparkle text-lg"></i>
+                            <span>توليد أسئلة جديدة</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط التقدم العلوي للاختبار -->
+            <div id="quiz-progress-header" class="glass-card rounded-2xl p-4 shadow-sm sticky top-20 z-30 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                    <span class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <i class="ph-duotone ph-exam text-xl text-primary-600"></i>
+                        <span id="quiz-title-display">اختبار المحاضرة</span>
+                    </span>
+                    <span id="answered-counter" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-primary-50 text-primary-700">0 / 5 مجاب</span>
+                </div>
+                <div class="w-full sm:w-64 bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-primary-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- قائمة بطاقات الأسئلة -->
+            <div id="questions-container" class="space-y-5">
+                <!-- يتم حقن الأسئلة هنا ديناميكياً -->
+            </div>
+
+            <!-- زر تسليم الاختبار -->
+            <div id="submit-quiz-container" class="pt-4 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200">
+                <p class="text-sm text-slate-500">تأكد من الإجابة على جميع الأسئلة قبل تسليم الاختبار لعرض النتيجة والشرح.</p>
+                <button id="submit-quiz-btn" onclick="submitQuiz()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="ph-bold ph-check-circle text-xl"></i>
+                    <span>تسليم الاختبار وعرض النتيجة</span>
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="py-6 px-4 text-center text-xs text-slate-500 border-t border-slate-200/70 bg-white/40 mt-auto">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p class="text-slate-400">صُمم لمساعدة الطلاب على المذاكرة الذكية والمراجعة السريعة ✨</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-slate-500">
+                <span class="text-slate-400">تطوير:</span>
+                <span class="font-semibold text-slate-600">Abdalla Abdelhameid</span>
+                <div class="flex items-center gap-1.5">
+                    <a href="https://www.linkedin.com/in/abdalla-abdelhameid" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-200/50 hover:bg-slate-200/80 backdrop-blur-sm text-slate-600 hover:text-slate-800 border border-slate-300/50 transition text-[11px] font-medium" title="LinkedIn">
+                        <i class="ph ph-linkedin-logo text-sm text-slate-500"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                    <a href="https://github.com/abdalla0abdelhamid" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-200/50 hover:bg-slate-200/80 backdrop-blur-sm text-slate-600 hover:text-slate-800 border border-slate-300/50 transition text-[11px] font-medium" title="GitHub">
+                        <i class="ph ph-github-logo text-sm text-slate-500"></i>
+                        <span>GitHub</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // إعداد مكتبة PDF.js
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // حالة التطبيق (Application State)
+        const state = {
+            extractedText: '',
+            fileName: '',
+            questionType: 'mixed', // 'mixed', 'mcq', 'tf'
+            questionCount: 5,
+            difficulty: 'متوسط (فهم واستيعاب)',
+            questions: [],
+            userAnswers: {}, // { questionIndex: selectedOptionIndex }
+            isSubmitted: false,
+            isGenerating: false
+        };
+
+        // عناصر الواجهة
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const slidesTextarea = document.getElementById('slides-textarea');
+
+        // نظام التنبيهات المخصص (Toast)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-500',
+                warning: 'bg-amber-500 text-white border-amber-400'
+            };
+            const icons = {
+                info: 'ph-info',
+                success: 'ph-check-circle',
+                error: 'ph-warning-circle',
+                warning: 'ph-warning'
+            };
+
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-semibold pointer-events-auto transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.info} text-xl shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // التبديل بين تبويب رفع ملف وتبويب لصق نص
+        function switchInputTab(tab) {
+            const tabFileBtn = document.getElementById('tab-file');
+            const tabTextBtn = document.getElementById('tab-text');
+            const fileView = document.getElementById('input-file-view');
+            const textView = document.getElementById('input-text-view');
+
+            if (tab === 'file') {
+                tabFileBtn.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-primary-600 shadow-sm transition flex items-center justify-center gap-2';
+                tabTextBtn.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-2';
+                fileView.classList.remove('hidden');
+                textView.classList.add('hidden');
+            } else {
+                tabTextBtn.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-primary-600 shadow-sm transition flex items-center justify-center gap-2';
+                tabFileBtn.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-2';
+                textView.classList.remove('hidden');
+                fileView.classList.add('hidden');
+            }
+        }
+
+        // أحداث السحب والإفلات واختيار الملفات والكتابة
+        if (dropZone && fileInput) {
+            dropZone.addEventListener('click', () => fileInput.click());
+            
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-active');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-active');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-active');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFileUpload(e.target.files[0]);
+                    e.target.value = ''; // السماح بإعادة اختيار نفس الملف مرة أخرى
+                }
+            });
+        }
+
+        if (slidesTextarea) {
+            slidesTextarea.addEventListener('input', (e) => {
+                const text = e.target.value;
+                state.extractedText = text;
+                document.getElementById('char-count').textContent = `${text.length} حرف`;
+            });
+        }
+
+        // معالجة الملف المرفوع (PDF, PPTX, TXT)
+        async function handleFileUpload(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'pptx', 'txt'].includes(ext)) {
+                showToast('صيغة الملف غير مدعومة. يرجى رفع ملف PDF أو PPTX أو TXT.', 'error');
+                return;
+            }
+
+            showToast('جاري استخراج النص من السلايدز...', 'info');
+            state.fileName = file.name;
+
+            try {
+                let text = '';
+                if (ext === 'txt') {
+                    text = await file.text();
+                } else if (ext === 'pdf') {
+                    text = await extractTextFromPDF(file);
+                } else if (ext === 'pptx') {
+                    text = await extractTextFromPPTX(file);
+                }
+
+                text = text.trim();
+                const cleanText = text.replace(/--- Slide \d+ ---/g, '').trim();
+
+                if (!cleanText || cleanText.length < 30) {
+                    showToast('لم يتم العثور على نص قابل للنسخ في هذا الملف (قد يكون ملفاً مصوراً Scan). يرجى رفع ملف سلايدز نصي أو لصق المحتوى يدوياً.', 'warning');
+                    return;
+                }
+
+                state.extractedText = text;
+                slidesTextarea.value = text;
+                document.getElementById('char-count').textContent = `${text.length.toLocaleString()} حرف`;
+
+                const wordCount = cleanText.split(/\s+/).filter(Boolean).length;
+                document.getElementById('file-name-display').textContent = file.name;
+                document.getElementById('file-stats-display').textContent = `تم استخراج حوالي ${wordCount.toLocaleString()} كلمة بنجاح`;
+                document.getElementById('file-info-card').classList.remove('hidden');
+
+                showToast('تم قراءة السلايدز بنجاح! اضغط على "توليد الاختبار الآن".', 'success');
+            } catch (error) {
+                console.error('File parsing error:', error);
+                showToast('حدث خطأ أثناء قراءة الملف. تأكد من أن الملف سليم وغير محمي بكلمة مرور.', 'error');
+            }
+        }
+
+        // استخراج النص من ملفات PDF باستخدام PDF.js
+        async function extractTextFromPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += `\n--- Slide ${i} ---\n` + pageText;
+            }
+            return fullText;
+        }
+
+        // استخراج النص من ملفات PowerPoint (.pptx) باستخدام JSZip
+        async function extractTextFromPPTX(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(arrayBuffer);
+            let fullText = '';
+
+            const slideFiles = Object.keys(zip.files)
+                .filter(name => name.match(/^ppt\/slides\/slide\d+\.xml$/))
+                .sort((a, b) => {
+                    const numA = parseInt(a.match(/slide(\d+)\.xml/)[1]);
+                    const numB = parseInt(b.match(/slide(\d+)\.xml/)[1]);
+                    return numA - numB;
+                });
+
+            const parser = new DOMParser();
+            for (let i = 0; i < slideFiles.length; i++) {
+                const xmlString = await zip.files[slideFiles[i]].async('string');
+                const xmlDoc = parser.parseFromString(xmlString, 'application/xml');
+                const textNodes = xmlDoc.getElementsByTagName('a:t');
+                let slideText = '';
+                for (let j = 0; j < textNodes.length; j++) {
+                    slideText += textNodes[j].textContent + ' ';
+                }
+                if (slideText.trim()) {
+                    fullText += `\n--- Slide ${i + 1} ---\n` + slideText.trim();
+                }
+            }
+            return fullText;
+        }
+
+        // مسح الملف المرفوع
+        function clearUploadedFile() {
+            fileInput.value = '';
+            state.extractedText = '';
+            state.fileName = '';
+            slidesTextarea.value = '';
+            document.getElementById('char-count').textContent = '0 حرف';
+            document.getElementById('file-info-card').classList.add('hidden');
+        }
+
+        function clearText() {
+            slidesTextarea.value = '';
+            state.extractedText = '';
+            document.getElementById('char-count').textContent = '0 حرف';
+        }
+
+        // اختيار إعدادات الاختبار
+        function selectOption(category, value, btnElement) {
+            if (category === 'type') state.questionType = value;
+            if (category === 'count') state.questionCount = value;
+            if (category === 'difficulty') state.difficulty = value;
+
+            const groupButtons = document.querySelectorAll(`.setting-btn-${category}`);
+            groupButtons.forEach(btn => {
+                btn.classList.remove('border-2', 'border-primary-600', 'bg-primary-50', 'text-primary-700', 'font-bold');
+                btn.classList.add('border', 'border-slate-200', 'bg-white', 'text-slate-600', 'font-semibold');
+            });
+
+            btnElement.classList.remove('border', 'border-slate-200', 'bg-white', 'text-slate-600', 'font-semibold');
+            btnElement.classList.add('border-2', 'border-primary-600', 'bg-primary-50', 'text-primary-700', 'font-bold');
+        }
+
+        // توليد الأسئلة باستخدام المسار الآمن على السيرفر
+        async function generateQuiz() {
+            if (state.isGenerating) return;
+
+            const content = state.extractedText.trim();
+            if (!content || content.length < 30) {
+                showToast('يرجى رفع ملف سلايدز نصي أو لصق محتوى المحاضرة (30 حرفاً على الأقل).', 'warning');
+                return;
+            }
+
+            state.isGenerating = true;
+            const generateBtn = document.getElementById('generate-btn');
+            if (generateBtn) generateBtn.disabled = true;
+
+            // الانتقال لشاشة التحميل
+            document.getElementById('setup-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('hidden');
+
+            const loadingTitle = document.getElementById('loading-title');
+            const loadingSubtitle = document.getElementById('loading-subtitle');
+            const loadingBar = document.getElementById('loading-bar');
+
+            loadingTitle.textContent = `جاري صياغة ${state.questionCount} سؤال من السلايدز...`;
+            loadingSubtitle.textContent = state.questionCount >= 30 
+                ? 'قد يستغرق توليد هذا العدد الكبير من الأسئلة بضع ثوانٍ إضافية لضمان الدقة وتغطية كافة أجزاء المحاضرة' 
+                : 'يقوم الذكاء الاصطناعي بقراءة المفاهيم الأساسية وإعداد اختبار مخصص لك';
+            loadingBar.style.width = '45%';
+
+            // الاتصال بالمسار الآمن على سيرفر Vercel (بدون كشف مفتاح الـ API في المتصفح)
+            const apiUrl = `/api/generate`;
+
+            try {
+                let typeInstruction = '';
+                if (state.questionType === 'mcq') {
+                    typeInstruction = 'Generate ONLY Multiple Choice Questions (type: "mcq"), each with exactly 4 distinct options.';
+                } else if (state.questionType === 'tf') {
+                    typeInstruction = 'Generate ONLY True/False Questions (type: "tf"), each with exactly 2 options: ["True", "False"] if the material is in English, or ["صح", "خطأ"] if the material is in Arabic.';
+                } else {
+                    typeInstruction = 'Generate a balanced mix of Multiple Choice Questions (type: "mcq" with 4 options) and True/False Questions (type: "tf" with 2 options: ["True", "False"] for English or ["صح", "خطأ"] for Arabic).';
+                }
+
+                const systemPrompt = `You are an expert university professor and educational assessment designer.
+Your task is to analyze the provided lecture slides or study notes and create an accurate, comprehensive, and engaging quiz for students.
+Rules:
+1. Detect the primary language of the provided text (Arabic or English). Generate the questions, options, and explanations in that SAME language! (If text is English, write questions & explanations in English; if Arabic, write them in Arabic).
+2. Generate ${state.questionCount} distinct, non-repetitive questions covering all parts of the provided content thoroughly.
+3. ${typeInstruction}
+4. Difficulty level: ${state.difficulty}.
+5. For every question, provide a clear, helpful, and concise explanation clarifying why the correct answer is right based on the material.
+6. Ensure 'correctIndex' is a valid 0-based integer index within the bounds of the 'options' array.`;
+
+                const truncatedContent = content.slice(0, 32000);
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [{ text: `Create a comprehensive ${state.questionCount}-question quiz covering the entire following lecture content:\n\n${truncatedContent}` }]
+                    }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        maxOutputTokens: 8192,
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                quizTitle: { type: "STRING", description: "A short, descriptive title for the quiz based on the topic" },
+                                questions: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            type: { type: "STRING", enum: ["mcq", "tf"] },
+                                            question: { type: "STRING" },
+                                            options: {
+                                                type: "ARRAY",
+                                                items: { type: "STRING" }
+                                            },
+                                            correctIndex: { type: "INTEGER" },
+                                            explanation: { type: "STRING" }
+                                        },
+                                        required: ["type", "question", "options", "correctIndex", "explanation"]
+                                    }
+                                }
+                            },
+                            required: ["quizTitle", "questions"]
+                        }
+                    }
+                };
+
+                const data = await fetchWithBackoff(apiUrl, payload);
+                loadingBar.style.width = '100%';
+
+                const textResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!textResponse) throw new Error('لم يتم استلام استجابة صالحة من الذكاء الاصطناعي.');
+
+                // تنظيف وتحليل JSON بأمان
+                const cleanJsonStr = textResponse.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+                const parsedQuiz = JSON.parse(cleanJsonStr);
+
+                if (!parsedQuiz.questions || !Array.isArray(parsedQuiz.questions) || parsedQuiz.questions.length === 0) {
+                    throw new Error('لم يتم توليد أي أسئلة.');
+                }
+
+                // التحقق من سلامة بيانات كل سؤال قبل العرض
+                const validQuestions = parsedQuiz.questions.filter(q => 
+                    q && q.question && Array.isArray(q.options) && q.options.length >= 2 &&
+                    typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < q.options.length
+                );
+
+                if (validQuestions.length === 0) {
+                    throw new Error('حدث خلل في تنسيق الأسئلة المولدة. يرجى المحاولة مرة أخرى.');
+                }
+
+                state.questions = validQuestions;
+                state.userAnswers = {};
+                state.isSubmitted = false;
+
+                document.getElementById('quiz-title-display').textContent = parsedQuiz.quizTitle || 'اختبار المراجعة';
+                renderQuiz();
+
+                setTimeout(() => {
+                    document.getElementById('loading-section').classList.add('hidden');
+                    document.getElementById('quiz-section').classList.remove('hidden');
+                    document.getElementById('nav-reset-btn').classList.remove('hidden');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 400);
+
+            } catch (error) {
+                console.error('Quiz Generation Error:', error);
+                document.getElementById('loading-section').classList.add('hidden');
+                document.getElementById('setup-section').classList.remove('hidden');
+                showToast(error.message || 'حدث خطأ أثناء توليد الأسئلة. يرجى المحاولة مرة أخرى.', 'error');
+            } finally {
+                state.isGenerating = false;
+                if (generateBtn) generateBtn.disabled = false;
+            }
+        }
+
+        // دالة الاتصال بالـ API مع إعادة المحاولة التلقائية (Exponential Backoff)
+        async function fetchWithBackoff(url, payload, retries = 4, delay = 1000) {
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        let errDetail = `خطأ في الخادم (${response.status})`;
+                        try {
+                            const errJson = await response.json();
+                            if (errJson?.error?.message) errDetail = errJson.error.message;
+                        } catch (_) {}
+                        throw new Error(errDetail);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === retries) throw err;
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, attempt)));
+                }
+            }
+        }
+
+        // عرض بطاقات الأسئلة في الواجهة
+        function renderQuiz() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            document.getElementById('results-banner').classList.add('hidden');
+            document.getElementById('submit-quiz-container').classList.remove('hidden');
+            updateProgress();
+
+            const arabicLetters = ['أ', 'ب', 'ج', 'د'];
+
+            state.questions.forEach((q, qIndex) => {
+                const isTF = q.type === 'tf';
+                const badgeText = isTF ? 'صح أو خطأ' : 'اختيار من متعدد';
+                const badgeColor = isTF ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-700';
+
+                const card = document.createElement('div');
+                card.id = `question-card-${qIndex}`;
+                card.className = 'glass-card rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 transition-all duration-300';
+
+                let optionsHtml = '';
+                q.options.forEach((opt, optIndex) => {
+                    const letter = isTF ? (optIndex === 0 ? '✓' : '✕') : arabicLetters[optIndex] || (optIndex + 1);
+                    optionsHtml += `
+                        <button type="button" 
+                            id="opt-btn-${qIndex}-${optIndex}"
+                            onclick="selectAnswer(${qIndex}, ${optIndex})"
+                            class="option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-primary-300 hover:bg-slate-50 transition-all duration-150 flex items-center gap-3.5 group cursor-pointer">
+                            <span id="opt-badge-${qIndex}-${optIndex}" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 group-hover:bg-primary-100 group-hover:text-primary-700 font-bold text-sm flex items-center justify-center shrink-0 transition">
+                                ${letter}
+                            </span>
+                            <span class="font-semibold text-sm sm:text-base text-slate-700 flex-grow auto-dir">${escapeHtml(opt)}</span>
+                            <span id="opt-icon-${qIndex}-${optIndex}" class="hidden text-xl shrink-0"></span>
+                        </button>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-extrabold text-slate-400">السؤال ${qIndex + 1} من ${state.questions.length}</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeColor}">${badgeText}</span>
+                    </div>
+                    <h4 class="font-bold text-base sm:text-lg text-slate-800 mb-4 leading-relaxed auto-dir">${escapeHtml(q.question)}</h4>
+                    <div class="grid grid-cols-1 ${isTF ? 'sm:grid-cols-2' : ''} gap-3">
+                        ${optionsHtml}
+                    </div>
+                    <!-- صندوق الشرح (يظهر بعد تسليم الاختبار) -->
+                    <div id="explanation-box-${qIndex}" class="hidden mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-1">
+                        <div class="flex items-center gap-1.5 font-bold text-primary-700">
+                            <i class="ph-fill ph-lightbulb text-lg text-amber-500"></i>
+                            <span>التوضيح والشرح:</span>
+                        </div>
+                        <p class="text-slate-600 leading-relaxed auto-dir">${escapeHtml(q.explanation)}</p>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // اختيار إجابة لسؤال معين
+        function selectAnswer(qIndex, optIndex) {
+            if (state.isSubmitted) return; // منع التعديل بعد التسليم
+
+            state.userAnswers[qIndex] = optIndex;
+
+            // تحديث تنسيق الأزرار لهذا السؤال
+            const allButtons = document.querySelectorAll(`.option-btn-${qIndex}`);
+            allButtons.forEach((btn, idx) => {
+                const badge = document.getElementById(`opt-badge-${qIndex}-${idx}`);
+                if (idx === optIndex) {
+                    btn.className = `option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border-2 border-primary-600 bg-primary-50/70 transition-all duration-150 flex items-center gap-3.5 cursor-pointer shadow-sm`;
+                    badge.className = `w-8 h-8 rounded-lg bg-primary-600 text-white font-bold text-sm flex items-center justify-center shrink-0 transition`;
+                } else {
+                    btn.className = `option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-primary-300 hover:bg-slate-50 transition-all duration-150 flex items-center gap-3.5 group cursor-pointer`;
+                    badge.className = `w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0 transition`;
+                }
+            });
+
+            updateProgress();
+        }
+
+        // تحديث شريط التقدم وعداد الأسئلة المجابة
+        function updateProgress() {
+            const total = state.questions.length;
+            const answered = Object.keys(state.userAnswers).length;
+            const percent = total > 0 ? Math.round((answered / total) * 100) : 0;
+
+            document.getElementById('answered-counter').textContent = `${answered} / ${total} مجاب`;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+        }
+
+        // تسليم الاختبار وتصحيح الإجابات
+        function submitQuiz() {
+            const total = state.questions.length;
+            const answered = Object.keys(state.userAnswers).length;
+
+            if (answered < total) {
+                const remaining = total - answered;
+                showToast(`تبقى لديك ${remaining} سؤال بدون إجابة! أجب عليها جميعاً أولاً.`, 'warning');
+                // التمرير إلى أول سؤال غير مجاب
+                for (let i = 0; i < total; i++) {
+                    if (state.userAnswers[i] === undefined) {
+                        document.getElementById(`question-card-${i}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        break;
+                    }
+                }
+                return;
+            }
+
+            state.isSubmitted = true;
+            let score = 0;
+
+            state.questions.forEach((q, qIndex) => {
+                const userChoice = state.userAnswers[qIndex];
+                const correctChoice = q.correctIndex;
+                const isCorrect = userChoice === correctChoice;
+                if (isCorrect) score++;
+
+                const card = document.getElementById(`question-card-${qIndex}`);
+                card.classList.remove('border-slate-200/80');
+                card.classList.add(isCorrect ? 'border-emerald-300' : 'border-red-300');
+
+                // تلوين الخيارات وإظهار أيقونات الصح والخطأ
+                q.options.forEach((_, optIndex) => {
+                    const btn = document.getElementById(`opt-btn-${qIndex}-${optIndex}`);
+                    const badge = document.getElementById(`opt-badge-${qIndex}-${optIndex}`);
+                    const icon = document.getElementById(`opt-icon-${qIndex}-${optIndex}`);
+
+                    btn.classList.remove('cursor-pointer', 'hover:border-primary-300', 'hover:bg-slate-50');
+                    btn.classList.add('cursor-default');
+
+                    if (optIndex === correctChoice) {
+                        // الإجابة الصحيحة
+                        btn.className = `option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-center gap-3.5`;
+                        badge.className = `w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0`;
+                        icon.innerHTML = '<i class="ph-fill ph-check-circle text-emerald-600"></i>';
+                        icon.classList.remove('hidden');
+                    } else if (optIndex === userChoice && !isCorrect) {
+                        // إجابة الطالب الخاطئة
+                        btn.className = `option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-center gap-3.5`;
+                        badge.className = `w-8 h-8 rounded-lg bg-red-500 text-white font-bold text-sm flex items-center justify-center shrink-0`;
+                        icon.innerHTML = '<i class="ph-fill ph-x-circle text-red-500"></i>';
+                        icon.classList.remove('hidden');
+                    } else {
+                        // باقي الخيارات
+                        btn.className = `option-btn-${qIndex} w-full text-right p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-white/60 opacity-70 flex items-center gap-3.5`;
+                    }
+                });
+
+                // إظهار صندوق الشرح
+                const expBox = document.getElementById(`explanation-box-${qIndex}`);
+                expBox.classList.remove('hidden');
+                if (!isCorrect) {
+                    expBox.classList.remove('bg-slate-50', 'border-slate-200');
+                    expBox.classList.add('bg-amber-50/70', 'border-amber-200');
+                }
+            });
+
+            // حساب النسبة المئوية وتحديث بطاقة النتيجة
+            const wrongCount = total - score;
+            const percentage = Math.round((score / total) * 100);
+            document.getElementById('score-percentage').textContent = `${percentage}%`;
+            document.getElementById('score-fraction').textContent = `${score} من ${total}`;
+            document.getElementById('correct-count-pill').innerHTML = `<i class="ph-fill ph-check-circle"></i> ${score} صحيحة`;
+            document.getElementById('wrong-count-pill').innerHTML = `<i class="ph-fill ph-x-circle"></i> ${wrongCount} خاطئة`;
+
+            const badgeEl = document.getElementById('result-badge');
+            const titleEl = document.getElementById('result-title');
+            const msgEl = document.getElementById('result-message');
+
+            if (percentage >= 85) {
+                badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+                badgeEl.textContent = '🌟 امتياز وتفوق';
+                titleEl.textContent = 'مذهل! أنت مستعد تماماً للامتحان';
+                msgEl.textContent = 'استيعابك لمحتوى المحاضرة رائع جداً. استمر على هذا المستوى المميز!';
+            } else if (percentage >= 60) {
+                badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700';
+                badgeEl.textContent = '👍 جيد جداً';
+                titleEl.textContent = 'أداء جيد! اقتربت من الإتقان الكامل';
+                msgEl.textContent = 'راجع الشرح الموضح تحت الأسئلة التي أخطأت فيها لتثبيت المعلومة قبل الامتحان.';
+            } else {
+                badgeEl.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
+                badgeEl.textContent = '💪 فرصة للمراجعة';
+                titleEl.textContent = 'لا بأس! الممارسة تصنع التفوق';
+                msgEl.textContent = 'اقرأ التوضيحات لكل سؤال بعناية، ثم أعد المحاولة مرة أخرى لترى تحسن مستواك فوراً.';
+            }
+
+            document.getElementById('results-banner').classList.remove('hidden');
+            document.getElementById('submit-quiz-container').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`تم تصحيح الاختبار! نتيجتك: ${score} من ${total}`, 'success');
+        }
+
+        // إعادة نفس الاختبار
+        function retakeSameQuiz() {
+            state.userAnswers = {};
+            state.isSubmitted = false;
+            renderQuiz();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('تمت إعادة ضبط الاختبار. حظاً موفقاً!', 'info');
+        }
+
+        // العودة للشاشة الرئيسية لرفع سلايدز جديدة
+        function resetToHome() {
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('setup-section').classList.remove('hidden');
+            document.getElementById('nav-reset-btn').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // حماية النصوص من حقن HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
